@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-07-05 19:37:16
-# Last modified: 2021-10-13 13:57:25
+# Last modified: 2021-10-31 11:48:21
 ************************************************************************/
 package email
 
@@ -160,8 +160,8 @@ func CountEmployee(ctx interface{}, b []byte) (interface{}, error) {
 func ListEmployee(ctx interface{}, b []byte) (interface{}, error) {
 
 	search := make(map[string]interface{})
-	if b != nil {
 
+	if string(b) != "" {
 		if err := json.Unmarshal(b, &search); err != nil {
 			return nil, err
 		}
@@ -190,7 +190,6 @@ func ListEmployee(ctx interface{}, b []byte) (interface{}, error) {
 
 func init() {
 
-	return
 	PullEmail("zgxie@aibee.com", "xzghyd2008QQ1234")
 
 	go func() {
@@ -243,6 +242,7 @@ func GetNextSeqNum(db *gorm.DB) (int, error) {
 
 	return LastMailSeqNum, state.Error
 }
+
 func PullEmail(username, password string) {
 
 	dec := new(mime.WordDecoder)

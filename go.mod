@@ -16,7 +16,3 @@ require (
 	gorm.io/driver/mysql v1.0.1
 	gorm.io/gorm v1.20.2
 )
-
-replace github.com/xiezg/muggle => ../muggle
-
-replace github.com/xiezg/glog => ../glog

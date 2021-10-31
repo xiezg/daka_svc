@@ -3,11 +3,12 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-10-09 09:25:32
-# Last modified: 2021-10-14 10:47:59
+# Last modified: 2021-10-31 18:03:53
 ************************************************************************/
 package email
 
 import (
+	"daka/db"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -23,6 +24,7 @@ import (
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 	"github.com/xiezg/glog"
+	"github.com/xiezg/go-jsonify/jsonify"
 	"golang.org/x/text/encoding/simplifiedchinese"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -39,6 +41,7 @@ type postRecord struct {
 	CardNum             string `gorm:"not null;type:varchar(32)" json:"CardNum"`
 	CountArea           string `gorm:"not null;type:varchar(32)" json:"CountArea"`
 	OriginalTransAmount string `gorm:"not null;type:float;default 0" json:"OriginalTransAmount"`
+	Group               uint32
 }
 
 type respParse struct {
@@ -47,7 +50,13 @@ type respParse struct {
 }
 
 func init() {
-	pull_cmbchina_Email("xzghyd2008@hotmail.com", "xzghyd2009QQ1234")
+	dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	if err != nil {
+		glog.Fatal(err)
+	}
+
+	pull_cmbchina_Email(db, "xzghyd2008@hotmail.com", "xzghyd2009QQ1234")
 }
 
 func parseEmailHeader(str string) string {
@@ -80,7 +89,28 @@ func parseEmailHeader(str string) string {
 	})
 }
 
-func pull_cmbchina_Email(username, password string) {
+func GetCmbChinaNextSeqNum(db *gorm.DB) (int, error) {
+
+	var LastMailSeqNum int = 0
+
+	state := db.Debug().Raw("select max(t.`group`) as n from ( select `group` from post_records group by `group`) as t").Scan(&LastMailSeqNum)
+
+	return LastMailSeqNum, state.Error
+}
+
+func GetMonthNewCharges(ctx interface{}, b []byte) (interface{}, error) {
+
+	rows, err := db.MyDb.Query("select round( sum(original_trans_amount),2 ) as val, date_format(post_date,'%Y-%m') as x from post_records where original_trans_amount>0 group by x")
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+	return jsonify.JsonifyMap(rows)
+}
+
+func pull_cmbchina_Email(db *gorm.DB, username, password string) {
 
 	glog.Info("imap login")
 	imap_client, err := client.DialTLS("imap-mail.outlook.com:993", nil)
@@ -99,31 +129,21 @@ func pull_cmbchina_Email(username, password string) {
 		glog.Fatal(err)
 	}
 
-	dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	db.AutoMigrate(&postRecord{})
+
+	LastMailSeqNum, err := GetCmbChinaNextSeqNum(db)
 	if err != nil {
 		glog.Fatal(err)
 	}
 
-	db.AutoMigrate(&postRecord{})
-	//db.AutoMigrate(&pay_info{})
+	if uint32(LastMailSeqNum) >= sts.Messages {
+		glog.Infof("LastMailSeqNum:%v, Current Mail Num:%v no new mail", LastMailSeqNum, sts.Messages)
+		return
+	}
 
-	//LastMailSeqNum, err := GetNextSeqNum(db)
-	//if err != nil {
-	//	glog.Fatal(err)
-	//	}
-
-	//	if uint32(LastMailSeqNum) >= sts.Messages {
-	//		glog.Infof("LastMailSeqNum:%v, Current Mail Num:%v no new mail", LastMailSeqNum, sts.Messages)
-	//		return
-	//	}
-
-	glog.Info("inbox count:", sts.Messages)
-
-	//glog.Info(LastMailSeqNum, sts.Messages)
+	glog.Info(LastMailSeqNum, sts.Messages)
 	seqset := new(imap.SeqSet)
-	//seqset.AddRange(uint32(LastMailSeqNum+1), sts.Messages)
-	seqset.AddRange(3000, 0)
+	seqset.AddRange(uint32(LastMailSeqNum+1), sts.Messages)
 
 	// Get the whole message body
 	section := &imap.BodySectionName{}
@@ -136,8 +156,8 @@ func pull_cmbchina_Email(username, password string) {
 	}()
 
 	for msg := range messages {
-
 		r := msg.GetBody(section)
+
 		//b, _ := ioutil.ReadAll(r)
 		//fmt.Println(string(b))
 		//continue
@@ -154,12 +174,14 @@ func pull_cmbchina_Email(username, password string) {
 			//for key, val := range email.Header {
 			//	fmt.Println(key, parseEmailHeader(val[0]))
 			//}
+
 			mediaType, params, err := mime.ParseMediaType(email.Header.Get("Content-Type"))
 			if err != nil {
 				glog.Fatal(err)
 			}
 
 			fmt.Println(email.Header.Get("Date"))
+
 			fnBase64 := func(r io.Reader) {
 				newR := base64.NewDecoder(base64.StdEncoding, r)
 
@@ -186,6 +208,10 @@ func pull_cmbchina_Email(username, password string) {
 					glog.Fatal(err)
 				}
 
+				if len(rst.RstList) == 0 {
+					return
+				}
+
 				if !regStatementCycleDate.MatchString(rst.StatementCycle) {
 					glog.Fatalf(" StatementCycle[%s] format match fails", rst.StatementCycle)
 				}
@@ -209,6 +235,8 @@ func pull_cmbchina_Email(username, password string) {
 					if len(rst.RstList[key].OriginalTransAmount) == 0 {
 						rst.RstList[key].OriginalTransAmount = "0"
 					}
+
+					rst.RstList[key].Group = msg.SeqNum
 					fmt.Println(rst.RstList[key])
 				}
 
@@ -230,8 +258,11 @@ func pull_cmbchina_Email(username, password string) {
 					}
 
 					mediaType, _, err := mime.ParseMediaType(p.Header.Get("Content-Type"))
+					if err != nil {
+						glog.Errorf("NextPart ParseMediaType:%v", err)
+					}
 
-					if err == nil && mediaType == "text/html" {
+					if mediaType == "text/html" {
 						fnBase64(p)
 					}
 				}

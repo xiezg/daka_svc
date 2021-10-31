@@ -3,24 +3,28 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2021-08-12 17:46:46
+# Last modified: 2021-10-31 18:03:52
 ************************************************************************/
 
 package main
 
 //import "daka/weather"
-import "daka/email"
-import "time"
-import "flag"
-import "net/http"
-import "daka/db"
-import "daka/daily"
-import "daka/note"
-import "daka/money"
-import "encoding/json"
-import "github.com/gorilla/mux"
-import "github.com/xiezg/muggle/auth"
-import sms "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/sms/v20190711"
+import (
+	"daka/daily"
+	"daka/db"
+	"daka/email"
+	"daka/money"
+	"daka/note"
+	"encoding/json"
+	"flag"
+	"net/http"
+	"time"
+
+	"github.com/gorilla/mux"
+	"github.com/xiezg/muggle/auth"
+
+	sms "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/sms/v20190711"
+)
 
 func commit_action(ctx interface{}, b []byte) (interface{}, error) {
 
@@ -100,6 +104,7 @@ func main() {
 	r.HandleFunc("/daka/api/daily/task/set", auth.Auth(daily.TaskSet))
 	r.HandleFunc("/money/api/daily/expense/add", auth.Auth(money.DailyExpenseAdd))
 	r.HandleFunc("/money/api/daily/expense/list", auth.Auth(money.DailyExpenseList))
+	r.HandleFunc("/money/api/month/list", auth.Auth(email.GetMonthNewCharges))
 	r.HandleFunc("/daka/api/query_action", auth.Auth(query_action_list))
 	r.HandleFunc("/daka/api/login", auth.Login(db.QueryAccountInfo, ""))
 	r.HandleFunc("/daka/api/commit_action", auth.Auth(commit_action))
