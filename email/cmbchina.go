@@ -3,12 +3,11 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-10-09 09:25:32
-# Last modified: 2021-10-31 18:03:53
+# Last modified: 2021-11-03 10:46:18
 ************************************************************************/
 package email
 
 import (
-	"daka/db"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -24,7 +23,6 @@ import (
 	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 	"github.com/xiezg/glog"
-	"github.com/xiezg/go-jsonify/jsonify"
 	"golang.org/x/text/encoding/simplifiedchinese"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -96,18 +94,6 @@ func GetCmbChinaNextSeqNum(db *gorm.DB) (int, error) {
 	state := db.Debug().Raw("select max(t.`group`) as n from ( select `group` from post_records group by `group`) as t").Scan(&LastMailSeqNum)
 
 	return LastMailSeqNum, state.Error
-}
-
-func GetMonthNewCharges(ctx interface{}, b []byte) (interface{}, error) {
-
-	rows, err := db.MyDb.Query("select round( sum(original_trans_amount),2 ) as val, date_format(post_date,'%Y-%m') as x from post_records where original_trans_amount>0 group by x")
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer rows.Close()
-	return jsonify.JsonifyMap(rows)
 }
 
 func pull_cmbchina_Email(db *gorm.DB, username, password string) {

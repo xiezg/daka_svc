@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2021-10-31 18:03:52
+# Last modified: 2021-11-03 14:30:25
 ************************************************************************/
 
 package main
@@ -94,20 +94,21 @@ func main() {
 
 	r := mux.NewRouter()
 
+	r.HandleFunc("/daka/api/login", auth.Login(db.QueryAccountInfo, ""))
+
 	r.HandleFunc("/aibee/api/employee/list", auth.Auth(email.ListEmployee))
 	r.HandleFunc("/aibee/api/employee/count", auth.Auth(email.CountEmployee))
 
 	r.HandleFunc("/daka/api/note/list", auth.Auth(note.List))
 	r.HandleFunc("/daka/api/note/update", auth.Auth(note.Update))
-
 	r.HandleFunc("/daka/api/daily/task/list", auth.Auth(daily.TaskList))
 	r.HandleFunc("/daka/api/daily/task/set", auth.Auth(daily.TaskSet))
+	r.HandleFunc("/daka/api/query_action", auth.Auth(query_action_list))
+	r.HandleFunc("/daka/api/commit_action", auth.Auth(commit_action))
+
 	r.HandleFunc("/money/api/daily/expense/add", auth.Auth(money.DailyExpenseAdd))
 	r.HandleFunc("/money/api/daily/expense/list", auth.Auth(money.DailyExpenseList))
-	r.HandleFunc("/money/api/month/list", auth.Auth(email.GetMonthNewCharges))
-	r.HandleFunc("/daka/api/query_action", auth.Auth(query_action_list))
-	r.HandleFunc("/daka/api/login", auth.Login(db.QueryAccountInfo, ""))
-	r.HandleFunc("/daka/api/commit_action", auth.Auth(commit_action))
+	r.HandleFunc("/money/api/month/list", auth.Auth(money.GetMonthNewCharges))
 
 	http.ListenAndServe("0.0.0.0:8081", r)
 }

@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-07-05 19:37:16
-# Last modified: 2021-10-31 11:48:21
+# Last modified: 2021-11-14 16:55:56
 ************************************************************************/
 package email
 
@@ -35,19 +35,21 @@ import (
 
 type member_info struct {
 	gorm.Model
-	Name       string    `gorm:"not null;type:varchar(32)" json:"姓名"`
-	Department string    `gorm:"not null;type:varchar(256)" json:"部门"`
-	Leader     string    `gorm:"not null;type:varchar(32)" json:"汇报线"`
-	Xueli      string    `gorm:"not null;type:varchar(256)" json:"学历背景"`
-	Work       string    `gorm:"not null;type:varchar(256)" json:"工作背景"`
-	Station    string    `gorm:"not null;type:varchar(256)" json:"岗位"`
-	AibeeWork  string    `gorm:"not null;type:varchar(256)" json:"Aibee工作内容"`
-	EntryTime  time.Time `json:"入职时间"`
-	Group      uint32    `json:"group"`
+	EmailSendTime time.Time //email 收到的时间，用于过滤
+	Name          string    `gorm:"not null;type:varchar(32)" json:"姓名"`
+	Department    string    `gorm:"not null;type:varchar(256)" json:"部门"`
+	Leader        string    `gorm:"not null;type:varchar(32)" json:"汇报线"`
+	Xueli         string    `gorm:"not null;type:varchar(256)" json:"学历背景"`
+	Work          string    `gorm:"not null;type:varchar(256)" json:"工作背景"`
+	Station       string    `gorm:"not null;type:varchar(256)" json:"岗位"`
+	AibeeWork     string    `gorm:"not null;type:varchar(256)" json:"Aibee工作内容"`
+	EntryTime     time.Time `json:"入职时间"`
+	Group         uint32    `json:"group"`
 }
 
 type pay_info struct {
 	gorm.Model
+	EmailSendTime               time.Time //email 收到的时间，用于过滤
 	Date                        time.Time
 	Group                       uint32
 	JiBenGongZiBiaoZhun         string `gorm:"not null;type:float(2)" json:"基本工资标准"`
@@ -292,6 +294,11 @@ func PullEmail(username, password string) {
 		return
 	}
 
+	//criteria := imap.NewSearchCriteria()
+	//criteria.SentSince = nil
+
+	//imap_client.Search(criteria * imap.SearchCriteria)
+
 	glog.Info(LastMailSeqNum, sts.Messages)
 	seqset := new(imap.SeqSet)
 	seqset.AddRange(uint32(LastMailSeqNum+1), sts.Messages)
@@ -382,6 +389,7 @@ func proc_pay_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
 			glog.Fatalf("parse json failed: %v", err)
 		}
 
+		rstMap.EmailSendTime = sendDate
 		rstMap.Date = sendDate
 		rstMap.Group = seqNum
 
@@ -471,8 +479,9 @@ func proc_member_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
 			json.Unmarshal(body, &list)
 
 			for i := 0; i < len(list); i++ {
-				list[i].Group = seqNum
+				//list[i].Group = seqNum
 				list[i].EntryTime = sendDate
+				list[i].EmailSendTime = sendDate
 			}
 
 			total_list = append(total_list, list...)

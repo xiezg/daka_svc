@@ -3,13 +3,18 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-01-31 15:09:39
-# Last modified: 2021-02-23 21:50:29
+# Last modified: 2021-11-14 15:43:18
 ************************************************************************/
 package money
 
-import "daka/db"
-import "github.com/xiezg/glog"
-import "github.com/xiezg/go-jsonify/jsonify"
+import (
+	"daka/db"
+	"fmt"
+	"time"
+
+	"github.com/xiezg/glog"
+	"github.com/xiezg/go-jsonify/jsonify"
+)
 
 type expense_item_info struct {
 	Time   int `json:"time"`
@@ -43,6 +48,30 @@ func DailyExpenseList(ctx interface{}, b []byte) (interface{}, error) {
 
 func DailyExpenseAdd(ctx interface{}, b []byte) (interface{}, error) {
 	return nil, nil
+}
+
+//func JsonifyMap(rows *sql.Rows) ([]map[string]interface{}, error) {
+func GetMonthNewCharges(ctx interface{}, b []byte) (interface{}, error) {
+
+	begin := time.Date(time.Now().Year(), time.January, 1, 0, 0, 0, 0, time.Local)
+	end := begin.AddDate(2, 0, 0)
+	return getMonthWithCmbChinaCharges(begin, end)
+}
+
+func getMonthWithCmbChinaCharges(begin, end time.Time) ([]map[string]interface{}, error) {
+
+	beginMonth := begin.Format("2006-01")
+	endMonth := end.Format("2006-01")
+
+	fmt.Println(begin, beginMonth, endMonth)
+	rows, err := db.MyDb.Query("select round( sum(original_trans_amount),2 ) as val, date_format(post_date,'%Y-%m') as x from post_records where original_trans_amount>0 group by x having x >=? and x <= ?", beginMonth, endMonth)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+	return jsonify.JsonifyMap(rows)
 }
 
 //func ExpenseAdd( b []byte)(interface[], error){
