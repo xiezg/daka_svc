@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 11:29:42
-# Last modified: 2021-07-30 09:34:40
+# Last modified: 2021-12-11 18:13:35
 ************************************************************************/
 
 package db
@@ -34,6 +34,7 @@ func init() {
 	//db, err := db.InitMysql("xiezhenguodeMacBook-Pro.local", 32068, "root", "iU8yFSvDP6FeuMJl", "daka" )
 	//db, err := db.InitMysql("127.0.0.1", 6000, "root", "", "daka")
 	db, err := db.InitMysql("localhost", 3306, "daka", "zQ1V2TvIQ4NUTMzX", "daka")
+	//db, err := db.InitMysql("localhost", 3306, "root", "", "daka")
 
 	if err != nil {
 		glog.Fatalf("mysql open fails. err:%v", err)

@@ -1,18 +1,26 @@
 module daka
 
-go 1.15
+go 1.17
 
 require (
 	github.com/axgle/mahonia v0.0.0-20180208002826-3358181d7394
-	github.com/emersion/go-imap v1.1.0
-	github.com/gomarkdown/markdown v0.0.0-20210208175418-bda154fe17d8
+	github.com/emersion/go-imap v1.2.0
+	github.com/gomarkdown/markdown v0.0.0-20211207152620-5d6539fd8bfc
 	github.com/gorilla/mux v1.8.0
-	github.com/tencentcloud/tencentcloud-sdk-go v1.0.104
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/sms v1.0.308
 	github.com/xiezg/glog v0.0.0-20200512024805-77553a7bf27a
 	github.com/xiezg/go-jsonify v0.0.0-20200411230712-1b0b52358430
-	github.com/xiezg/muggle v0.0.0-20200808060153-865c4e13ebbc
-	golang.org/x/net v0.0.0-20201202161906-c7110b5ffcbb
-	golang.org/x/text v0.3.6
-	gorm.io/driver/mysql v1.0.1
-	gorm.io/gorm v1.20.2
+	github.com/xiezg/muggle v0.0.0-20210310021957-f9ccf4f3bb35
+	golang.org/x/net v0.0.0-20211208012354-db4efeb81f4b
+	golang.org/x/text v0.3.7
+	gorm.io/driver/mysql v1.2.1
+	gorm.io/gorm v1.22.4
+)
+
+require (
+	github.com/emersion/go-sasl v0.0.0-20200509203442-7bfe0ed36a21 // indirect
+	github.com/go-sql-driver/mysql v1.6.0 // indirect
+	github.com/jinzhu/inflection v1.0.0 // indirect
+	github.com/jinzhu/now v1.1.3 // indirect
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.308 // indirect
 )

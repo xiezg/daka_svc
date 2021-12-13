@@ -3,12 +3,14 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-07-05 19:37:16
-# Last modified: 2021-11-14 16:55:56
+# Last modified: 2021-12-13 14:51:07
 ************************************************************************/
 package email
 
+//经过测试，每一封邮件的seqNum不是固定的，在删除某一个封邮件后，其后面的邮件的SeqNum会发生变化
 import (
 	"bytes"
+	"context"
 	"daka/db"
 	"encoding/base64"
 	"encoding/json"
@@ -19,6 +21,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/mail"
+	"regexp"
 	"strings"
 	"time"
 
@@ -35,6 +38,7 @@ import (
 
 type member_info struct {
 	gorm.Model
+	MsgUid        uint32
 	EmailSendTime time.Time //email 收到的时间，用于过滤
 	Name          string    `gorm:"not null;type:varchar(32)" json:"姓名"`
 	Department    string    `gorm:"not null;type:varchar(256)" json:"部门"`
@@ -44,14 +48,13 @@ type member_info struct {
 	Station       string    `gorm:"not null;type:varchar(256)" json:"岗位"`
 	AibeeWork     string    `gorm:"not null;type:varchar(256)" json:"Aibee工作内容"`
 	EntryTime     time.Time `json:"入职时间"`
-	Group         uint32    `json:"group"`
 }
 
 type pay_info struct {
 	gorm.Model
+	MsgUid                      uint32    `gorm:"uniqueIndex"`
 	EmailSendTime               time.Time //email 收到的时间，用于过滤
 	Date                        time.Time
-	Group                       uint32
 	JiBenGongZiBiaoZhun         string `gorm:"not null;type:float(2)" json:"基本工资标准"`
 	YingChuQinDays              string `gorm:"not null;type:int;default:0" json:"应出勤天数"`
 	ShiJiChuQinDays             string `gorm:"not null;type:int;default:0" json:"实际出勤天数"`
@@ -168,7 +171,7 @@ func ListEmployee(ctx interface{}, b []byte) (interface{}, error) {
 			return nil, err
 		}
 
-		rows, err := db.MyDb.Query("select id, name, department, leader, xueli, work, station, aibee_work, DATEDIFF(NOW(), entry_time) as days,  DATE(entry_time) as ruzhi, `group` from member_infos  where CONCAT( name, department, leader, xueli, work, station, aibee_work ) like ?  order by id desc", "%"+search["search"].(string)+"%")
+		rows, err := db.MyDb.Query("select id, name, department, leader, xueli, work, station, aibee_work, DATEDIFF(NOW(), entry_time) as days,  DATE(entry_time) as ruzhi from member_infos  where CONCAT( name, department, leader, xueli, work, station, aibee_work ) like ?  order by id desc", "%"+search["search"].(string)+"%")
 
 		if err != nil {
 			return nil, err
@@ -179,7 +182,7 @@ func ListEmployee(ctx interface{}, b []byte) (interface{}, error) {
 		return jsonify.JsonifyMap(rows)
 	}
 
-	rows, err := db.MyDb.Query("select id, name, department, leader, xueli, work, station, aibee_work, DATEDIFF(NOW(), entry_time) as days,  DATE(entry_time) as ruzhi, `group` from member_infos order by id desc")
+	rows, err := db.MyDb.Query("select id, name, department, leader, xueli, work, station, aibee_work, DATEDIFF(NOW(), entry_time) as days,  DATE(entry_time) as ruzhi from member_infos order by id desc")
 
 	if err != nil {
 		return nil, err
@@ -236,16 +239,30 @@ func ConvertToStr(src string, srcCode string, tagCode string) string {
 	return result
 }
 
-func GetNextSeqNum(db *gorm.DB) (int, error) {
+func GetNextMsgUid(db *gorm.DB) uint32 {
 
-	var LastMailSeqNum int = 0
+	var LastMailUid uint32 = 0
 
-	state := db.Debug().Raw("select max(n) as n from ( select max(`group`) as n from member_infos union all select max(`group`) as n from pay_infos) t").Scan(&LastMailSeqNum)
+	err := db.Debug().Raw("select ifnull(max(n),0) as n from ( select max(`msg_uid`) as n from member_infos union all select max(`msg_uid`) as n from pay_infos) t").Scan(&LastMailUid).Error
 
-	return LastMailSeqNum, state.Error
+	if err != nil {
+		panic(err)
+	}
+
+	return LastMailUid
 }
 
 func PullEmail(username, password string) {
+
+	dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+	//dsn := "root@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	if err != nil {
+		glog.Fatal(err)
+	}
+
+	db.AutoMigrate(&member_info{})
+	db.AutoMigrate(&pay_info{})
 
 	dec := new(mime.WordDecoder)
 
@@ -264,88 +281,91 @@ func PullEmail(username, password string) {
 		glog.Fatal(err)
 	}
 
-	defer imap_client.Logout()
+	defer imap_client.Terminate()
 
 	if err := imap_client.Login(username, password); err != nil {
 		glog.Fatal(err)
 	}
 
-	sts, err := imap_client.Select("INBOX", true)
-	if err != nil {
+	if _, err := imap_client.Select("INBOX", true); err != nil {
 		glog.Fatal(err)
 	}
 
-	dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	if err != nil {
-		glog.Fatal(err)
-	}
+	beginUid := GetNextMsgUid(db) + 1
 
-	db.AutoMigrate(&member_info{})
-	db.AutoMigrate(&pay_info{})
-
-	LastMailSeqNum, err := GetNextSeqNum(db)
-	if err != nil {
-		glog.Fatal(err)
-	}
-
-	if uint32(LastMailSeqNum) >= sts.Messages {
-		glog.Infof("LastMailSeqNum:%v, Current Mail Num:%v no new mail", LastMailSeqNum, sts.Messages)
-		return
-	}
-
-	//criteria := imap.NewSearchCriteria()
-	//criteria.SentSince = nil
-
-	//imap_client.Search(criteria * imap.SearchCriteria)
-
-	glog.Info(LastMailSeqNum, sts.Messages)
 	seqset := new(imap.SeqSet)
-	seqset.AddRange(uint32(LastMailSeqNum+1), sts.Messages)
-	//seqset.AddRange(53, 0)
+	seqset.AddRange(beginUid, 0)
+	fmt.Println("from uid:", GetNextMsgUid(db)+1)
 
+	//Fetch支持获取邮件消息的消息头、简略信息、完成信息
+	//必须使用这个，否则获取不到完整的数据，
+	//参考(https://www.rfc-editor.org/rfc/rfc3501.txt)6.4.5.  FETCH Command
 	// Get the whole message body
-	section := &imap.BodySectionName{}
-	items := []imap.FetchItem{section.FetchItem()}
+	section := &imap.BodySectionName{Peek: true}
 
 	messages := make(chan *imap.Message, 10)
 	done := make(chan error, 1)
 	go func() {
-		done <- imap_client.Fetch(seqset, items, messages)
+		done <- imap_client.UidFetch(seqset, []imap.FetchItem{section.FetchItem()}, messages) //这个messages在Fetch调用完成后，在Fetchz中关闭
 	}()
 
-	for msg := range messages {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
 
-		glog.Infof("msgSeqNum:%v", msg.SeqNum)
+EOF:
+	for {
+		select {
+		case <-ticker.C:
+			fmt.Println(time.Now().Format("15:04:05"), "wait for messages")
+		case msg, ok := <-messages:
 
-		r := msg.GetBody(section)
+			if !ok {
+				break EOF
+			}
 
-		//b, _ := ioutil.ReadAll(r)
-		//fmt.Println(string(b))
-		//continue
+			if msg.Uid < beginUid {
+				continue
+			}
 
-		email, err := mail.ReadMessage(r)
-		if err != nil {
-			glog.Errorf("parse mail fails.%v", err)
-			continue
-		}
+			fmt.Println("msg uid:", msg.Uid)
 
-		//for key, val := range email.Header {
-		//		fmt.Println(key, val)
-		//	}
+			if msg.Uid == 31 {
+				continue
+			}
 
-		sss := email.Header.Get("Subject")
-		for a, b := range strings.Split(sss, " ") {
-			fmt.Println("[", a, b, "]")
-			fmt.Println("======")
-			fmt.Println(dec.Decode(b))
-			fmt.Println("======")
-		}
+			r := msg.GetBody(section)
 
-		if email.Header.Get("To") == "Zhenguo Xie <zgxie@aibee.com>" && email.Header.Get("From") == "payroll <payroll@aibee.com>" {
-			proc_pay_info(db, email, msg.SeqNum)
-		} else if email.Header.Get("From") == "HR <hr@aibee.com>" {
-			proc_member_info(db, email, msg.SeqNum)
+			//b, _ := ioutil.ReadAll(r)
+			//fmt.Println(string(b))
+			//continue
+
+			email, err := mail.ReadMessage(r)
+			if err != nil {
+				glog.Errorf("parse mail fails.%v", err)
+				continue
+			}
+
+			subject := parseEmailHeader(email.Header.Get("Subject"))
+
+			mail_addr_reg := regexp.MustCompile(`<[a-zA-Z0-9]+@[a-zA-Z0-9]+\.[a-zA-Z0-9]+>`)
+			email_from := mail_addr_reg.FindString(email.Header.Get("From"))
+			email_to := mail_addr_reg.FindString(email.Header.Get("To"))
+
+			if email_to == "<zgxie@aibee.com>" && email_from == "<payroll@aibee.com>" {
+				fmt.Println(msg.Uid, subject)
+				proc_pay_info(db, email, msg.Uid)
+			} else if email_from == "<hr@aibee.com>" {
+				if strings.Contains(subject, "撤回") {
+					continue
+				}
+
+				if !strings.Contains(subject, "入职介绍") {
+					continue
+				}
+
+				fmt.Println(msg.Uid, subject)
+				proc_member_info(db, email, msg.Uid)
+			}
 		}
 	}
 
@@ -354,7 +374,7 @@ func PullEmail(username, password string) {
 	}
 }
 
-func proc_pay_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
+func proc_pay_info(db *gorm.DB, email *mail.Message, msgUid uint32) {
 
 	//sendDate, err := time.Parse("Mon, 2 Jan 2006 15:04:05 -0700 (MST)", email.Header.Get("Date"))
 
@@ -389,12 +409,13 @@ func proc_pay_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
 			glog.Fatalf("parse json failed: %v", err)
 		}
 
+		rstMap.MsgUid = msgUid
 		rstMap.EmailSendTime = sendDate
 		rstMap.Date = sendDate
-		rstMap.Group = seqNum
 
-		db.Create(&rstMap)
-		db.Commit()
+		if err := db.Create(&rstMap).Error; err != nil {
+			panic(err)
+		}
 	}
 
 	mediaType, params, err := mime.ParseMediaType(email.Header.Get("Content-Type"))
@@ -431,7 +452,7 @@ func proc_pay_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
 	}
 }
 
-func proc_member_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
+func proc_member_info(db *gorm.DB, email *mail.Message, msgUid uint32) {
 
 	total_list := make([]member_info, 0)
 
@@ -459,7 +480,9 @@ func proc_member_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
 				continue
 			}
 
-			if p.Header.Get("Content-Type") != "text/html; charset=\"gb2312\"" {
+			reg := regexp.MustCompile(`text/html; charset="([A-Za-z0-9_-]+)"`)
+
+			if !reg.MatchString(p.Header.Get("Content-Type")) {
 				continue
 			}
 
@@ -468,39 +491,58 @@ func proc_member_info(db *gorm.DB, email *mail.Message, seqNum uint32) {
 				glog.Fatal(err)
 			}
 
-			s, _ := simplifiedchinese.GBK.NewDecoder().Bytes(slurp)
+			if p.Header.Get("Content-Transfer-Encoding") == "base64" {
+				slurp, err = ioutil.ReadAll(base64.NewDecoder(base64.StdEncoding, bytes.NewReader(slurp)))
+				if err != nil {
+					glog.Fatal(err)
+				}
+			}
 
-			ioutil.WriteFile("hello.html", []byte(s), 0644)
+			charset := reg.FindStringSubmatch(p.Header.Get("Content-Type"))[1]
+
+			//gb2312 转换为utf-8
+			if charset == "gb2312" {
+				slurp, _ = simplifiedchinese.GBK.NewDecoder().Bytes(slurp)
+			}
+
+			//ioutil.WriteFile("hello.html", []byte(slurp), 0644)
+			//os.Exit(1)
 
 			list := make([]member_info, 0)
-			resp, err := PostMsgToNodeJS("http://localhost:42646/parse", "text/html", bytes.NewReader(s))
+			resp, err := PostMsgToNodeJS("http://localhost:42646/parse", "text/html", bytes.NewReader(slurp))
 			body, err := ioutil.ReadAll(resp.Body)
 			resp.Body.Close()
 			json.Unmarshal(body, &list)
 
 			for i := 0; i < len(list); i++ {
-				//list[i].Group = seqNum
 				list[i].EntryTime = sendDate
+				list[i].MsgUid = msgUid
 				list[i].EmailSendTime = sendDate
 			}
 
 			total_list = append(total_list, list...)
+			if len(total_list) <= 0 {
+				panic(fmt.Sprintf("%v: %v", msgUid, "empty result"))
+			}
 		}
+	} else {
+		panic(fmt.Sprintf("mediaType:%v", mediaType))
 	}
 
-	db.Create(total_list)
-	db.Commit()
+	if err := db.Create(total_list).Error; err != nil {
+		panic(err)
+	}
 }
 
 func PostMsgToNodeJS(url, contentType string, body io.Reader) (resp *http.Response, err error) {
 
 	tr := &http.Transport{
-		DisableCompression: false, //打开压缩后，在与nodejs交互的过程中，传输的数据偶尔会产生乱码
+		DisableCompression: false,
 	}
 
 	client := &http.Client{Transport: tr}
 
-	req, err := http.NewRequest("POST", url, body)
+	req, err := http.NewRequestWithContext(context.Background(), "POST", url, body)
 	if err != nil {
 		return nil, err
 	}

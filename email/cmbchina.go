@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-10-09 09:25:32
-# Last modified: 2021-11-03 10:46:18
+# Last modified: 2021-12-07 17:11:11
 ************************************************************************/
 package email
 
@@ -48,7 +48,11 @@ type respParse struct {
 }
 
 func init() {
-	dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+
+	return
+
+	//dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+	dsn := "root@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		glog.Fatal(err)
