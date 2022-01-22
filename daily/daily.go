@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2021-08-25 18:45:37
+# Last modified: 2022-01-22 19:58:56
 ************************************************************************/
 package daily
 
@@ -91,12 +91,29 @@ section 下午
 
 func TaskList(ctx interface{}, b []byte) (interface{}, error) {
 
-	sql := "select * from daily_task order by task_date desc"
+	sql := "select * from daily_task order by task_date desc limit 30"
 
 	var req map[string]int64
 
 	if b != nil && json.Unmarshal(b, &req) == nil {
-		sql = fmt.Sprintf("select * from daily_task where id=%v", req["task_id"])
+
+		task_id, ok := req["task_id"]
+		if ok {
+			sql = fmt.Sprintf("select * from daily_task where id=%v", task_id)
+		} else {
+			start_id, ok1 := req["start_id"]
+			limit, ok2 := req["limit"]
+
+			if !ok1 || !ok2 {
+				return nil, fmt.Errorf("must set start_id or limit")
+			}
+
+			wheresql := ""
+			if start_id > 0 {
+				wheresql = fmt.Sprintf("where id <= %v", start_id)
+			}
+			sql = fmt.Sprintf("select * from daily_task %s order by task_date desc limit %v", wheresql, limit)
+		}
 	}
 
 	rows, err := db.MyDb.Query(sql)

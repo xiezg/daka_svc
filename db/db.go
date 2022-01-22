@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 11:29:42
-# Last modified: 2021-12-11 18:13:35
+# Last modified: 2021-12-20 11:52:42
 ************************************************************************/
 
 package db
@@ -40,6 +40,7 @@ func init() {
 		glog.Fatalf("mysql open fails. err:%v", err)
 	}
 
+	db.Exec("set explicit_defaults_for_timestamp=off") //针对MySQL timestamp column
 	glog.Info("database connect success")
 	MyDb = db
 }
