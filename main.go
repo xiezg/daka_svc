@@ -3,16 +3,18 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2022-01-23 15:40:28
+# Last modified: 2022-11-13 15:35:19
 ************************************************************************/
 
 package main
 
 //import "daka/weather"
 import (
+	"daka/cfg"
 	"daka/daily"
 	"daka/db"
 	"daka/email"
+	"daka/knowledge"
 	"daka/money"
 	"daka/note"
 	"encoding/json"
@@ -108,10 +110,15 @@ func main() {
 	r.HandleFunc("/daka/api/daily/task/detail/set", auth.Auth(daily.TaskSetDetail))
 	r.HandleFunc("/daka/api/query_action", auth.Auth(query_action_list))
 	r.HandleFunc("/daka/api/commit_action", auth.Auth(commit_action))
+	r.HandleFunc("/daka/api/knowledge/list", auth.Auth(knowledge.List))
+	r.HandleFunc("/daka/api/knowledge/post/new", auth.Auth(knowledge.NewPost))
+	r.HandleFunc("/daka/api/knowledge/post/delete", auth.Auth(knowledge.DeletePost))
+	r.HandleFunc("/daka/api/knowledge/post/get", auth.Auth(knowledge.GetInnerHtml))
+	r.HandleFunc("/daka/api/knowledge/post/update", auth.Auth(knowledge.UpdatePost))
 
 	r.HandleFunc("/money/api/daily/expense/add", auth.Auth(money.DailyExpenseAdd))
 	r.HandleFunc("/money/api/daily/expense/list", auth.Auth(money.DailyExpenseList))
 	r.HandleFunc("/money/api/month/list", auth.Auth(money.GetMonthNewCharges))
 
-	http.ListenAndServe("0.0.0.0:8081", r)
+	http.ListenAndServe(cfg.HttpServerAddr, r)
 }

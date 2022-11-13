@@ -3,12 +3,13 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 11:29:42
-# Last modified: 2021-12-20 11:52:42
+# Last modified: 2022-11-13 16:20:02
 ************************************************************************/
 
 package db
 
 import (
+	"daka/cfg"
 	"database/sql"
 	"flag"
 	"strconv"
@@ -33,8 +34,9 @@ func init() {
 	//db, err := db.InitMysql("rm-2zeg3thu1693r3609.mysql.rds.aliyuncs.com", 3306, "daka", "Daka@123")
 	//db, err := db.InitMysql("xiezhenguodeMacBook-Pro.local", 32068, "root", "iU8yFSvDP6FeuMJl", "daka" )
 	//db, err := db.InitMysql("127.0.0.1", 6000, "root", "", "daka")
-	db, err := db.InitMysql("localhost", 3306, "daka", "zQ1V2TvIQ4NUTMzX", "daka")
+	//db, err := db.InitMysql("localhost", 3306, "daka", "zQ1V2TvIQ4NUTMzX", "daka")
 	//db, err := db.InitMysql("localhost", 3306, "root", "", "daka")
+	db, err := db.InitMysql(cfg.MySQLHost, cfg.MySQLPort, cfg.MySQLUserName, cfg.MySQLPassword, "daka")
 
 	if err != nil {
 		glog.Fatalf("mysql open fails. err:%v", err)

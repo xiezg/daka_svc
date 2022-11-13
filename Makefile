@@ -1,6 +1,8 @@
 all:daka
 
-daka: main.go
+.PHONY: daka
+
+daka: 
 	GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" daka
 
 push: daka

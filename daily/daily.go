@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2022-01-23 17:24:20
+# Last modified: 2022-05-02 18:31:10
 ************************************************************************/
 package daily
 
@@ -16,6 +16,7 @@ import (
 
 	"github.com/xiezg/glog"
 	"github.com/xiezg/go-jsonify/jsonify"
+	"github.com/xiezg/muggle/auth"
 )
 
 //import "github.com/hankcs/gohanlp/hanlp"
@@ -155,9 +156,12 @@ func TaskSet(ctx interface{}, b []byte) (interface{}, error) {
 		return nil, fmt.Errorf("invalid request")
 	}
 
-	sql := "update daily_task set task_msg =? where id=?"
+	ip := ctx.(*auth.UserCtx).IP
 
-	if _, err := db.MyDb.Exec(sql, req["task_msg"], req["task_id"]); err != nil {
+	glog.V(10).Info(ip)
+	sql := "update daily_task set task_msg =?, ip_addr=ifnull(?,ip_addr) where id=?"
+
+	if _, err := db.MyDb.Exec(sql, req["task_msg"], ip, req["task_id"]); err != nil {
 		return nil, err
 	}
 

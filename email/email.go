@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-07-05 19:37:16
-# Last modified: 2021-12-13 14:51:07
+# Last modified: 2022-10-30 10:56:04
 ************************************************************************/
 package email
 
@@ -195,6 +195,8 @@ func ListEmployee(ctx interface{}, b []byte) (interface{}, error) {
 
 func init() {
 
+	return
+
 	PullEmail("zgxie@aibee.com", "xzghyd2008QQ1234")
 
 	go func() {
@@ -254,8 +256,8 @@ func GetNextMsgUid(db *gorm.DB) uint32 {
 
 func PullEmail(username, password string) {
 
-	dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
-	//dsn := "root@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+	//dsn := "daka:zQ1V2TvIQ4NUTMzX@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
+	dsn := "root@tcp(localhost:3306)/daka?charset=utf8mb4&parseTime=True&loc=Local"
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		glog.Fatal(err)
@@ -353,7 +355,7 @@ EOF:
 
 			if email_to == "<zgxie@aibee.com>" && email_from == "<payroll@aibee.com>" {
 				fmt.Println(msg.Uid, subject)
-				proc_pay_info(db, email, msg.Uid)
+				//proc_pay_info(db, email, msg.Uid)
 			} else if email_from == "<hr@aibee.com>" {
 				if strings.Contains(subject, "撤回") {
 					continue
