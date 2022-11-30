@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 11:29:42
-# Last modified: 2022-11-13 16:20:02
+# Last modified: 2022-11-30 11:36:48
 ************************************************************************/
 
 package db
@@ -11,6 +11,7 @@ package db
 import (
 	"daka/cfg"
 	"database/sql"
+	"errors"
 	"flag"
 	"strconv"
 	"time"
@@ -48,7 +49,12 @@ func init() {
 }
 
 func QueryAccountInfo(name string, pwd string) (interface{}, error) {
-	return nil, nil
+
+	if name == cfg.UserInfoName && pwd == cfg.UserInfoPassword {
+		return nil, nil
+	}
+
+	return nil, errors.New("error")
 }
 
 //LEFT JOIN 关键字会从左表 (Persons) 那里返回所有的行，即使在右表 (Orders) 中没有匹配的行
