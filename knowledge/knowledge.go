@@ -22,18 +22,19 @@ func init() {
 
 	sqlStmt := `
     create table if not exists post( 
-		post_id integer not null primary key AUTOINCREMENT ,
+		post_id integer not null primary key AUTOINCREMENT,
 		create_time INTEGER,
 		last_modify_time INTEGER,
 		category text,	
 		title text,
-		innerHtml text
+		innerHtml text,
+		modify_count INTEGER
     ); `
 
 	db = sqlite_db
 
 	if _, err = db.Exec(sqlStmt); err != nil {
-		log.Fatal(err)
+		log.Fatalf("sqlite create table post fails. err:[%v]", err)
 	}
 }
 
@@ -63,7 +64,7 @@ func NewPost(ctx interface{}, b []byte) (interface{}, error) {
 
 	timestamp := time.Now().Unix()
 
-	rst, err := db.Exec("insert into post ( create_time, last_modify_time, category, title, innerHtml ) values(?,?,?,?,?)", timestamp, timestamp, category, title, "")
+	rst, err := db.Exec("insert into post ( create_time, last_modify_time, category, title, innerHtml, modify_count ) values(?,?,?,?,?,0)", timestamp, timestamp, category, title, "")
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +76,7 @@ func NewPost(ctx interface{}, b []byte) (interface{}, error) {
 
 func List(ctx interface{}, b []byte) (interface{}, error) {
 
-	rows, err := db.Query("select post_id, category, title from post")
+	rows, err := db.Query("select post_id, category, title from post order by modify_count desc")
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +99,7 @@ func UpdatePost(ctx interface{}, b []byte) (interface{}, error) {
 	title := req["title"]
 
 	if newHtml != nil {
-		if _, err := db.Exec("update post set innerHtml=?, last_modify_time=? where post_id=?", newHtml, 0, post_id); err != nil {
+		if _, err := db.Exec("update post set innerHtml=?, last_modify_time=?, modify_count=modify_count+1 where post_id=?", newHtml, time.Now().Unix(), post_id); err != nil {
 			return nil, err
 		}
 	}

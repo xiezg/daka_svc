@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2022-05-02 18:31:10
+# Last modified: 2022-12-02 11:38:04
 ************************************************************************/
 package daily
 
@@ -57,11 +57,12 @@ func TaskCreateToday() {
 	next_time = next_time.AddDate(0, 0, 1)
 	time.AfterFunc(next_time.Sub(time.Now()), TaskCreateToday)
 
-	glog.Infof("start create task, next time:%v", next_time)
+	glog.Infof("start create task, next time:[%v]", next_time)
 
 	todayDate := time.Now().Format("2006-01-02")
 
 	rows, err := db.MyDb.Query("select * from daily_task where task_date=?", todayDate)
+	fmt.Println(err)
 	if err != nil {
 		return
 	}
