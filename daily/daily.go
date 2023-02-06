@@ -3,51 +3,77 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2022-12-02 11:38:04
+# Last modified: 2023-02-03 10:22:59
 ************************************************************************/
 package daily
 
 //import "strings"
 import (
-	"daka/db"
+	"daka/cfg"
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"time"
 
+	_ "github.com/mattn/go-sqlite3"
 	"github.com/xiezg/glog"
 	"github.com/xiezg/go-jsonify/jsonify"
 	"github.com/xiezg/muggle/auth"
 )
 
-//import "github.com/hankcs/gohanlp/hanlp"
+var db *sql.DB
+
+//CREATE TABLE `daily_task` (
+//  `id` int(11) NOT NULL AUTO_INCREMENT,
+//  `task_msg` text,
+//  `ip_addr` char(15) DEFAULT NULL,
+//  `task_date` date NOT NULL,
+//  PRIMARY KEY (`id`),
+//  UNIQUE KEY `task_date` (`task_date`)
+
+//CREATE TABLE `task_detail` (
+//  `id` int(11) NOT NULL AUTO_INCREMENT,
+//  `task_id` int(11) NOT NULL,
+//  `start_time` time DEFAULT NULL,
+//  `end_time` time DEFAULT NULL,
+//  `task` varchar(128) NOT NULL,
+//  `done` int(11) NOT NULL DEFAULT '0',
+//  PRIMARY KEY (`id`),
+//  KEY `task_id` (`task_id`),
+//  CONSTRAINT `task_detail_ibfk_1` FOREIGN KEY (`task_id`) REFERENCES `daily_task` (`id`) ON DELETE CASCADE
+//) ENGINE=InnoDB AUTO_INCREMENT=16757 DEFAULT CHARSET=utf8 |
 
 func init() {
+	sqlite_db, err := sql.Open("sqlite3", cfg.SqliteDbPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	sqlStmt := `
+     CREATE TABLE if not exists daily_task (
+       id integer primary key AUTOINCREMENT,
+       task_msg text,
+       ip_addr text DEFAULT NULL,
+       task_date text NOT NULL,
+       UNIQUE (task_date)
+     );
+
+	 CREATE TABLE task_detail (
+       id integer primary key AUTOINCREMENT,
+       task_id integer NOT NULL,
+       start_time test DEFAULT NULL,
+       end_time text DEFAULT NULL,
+       task text NOT NULL,
+       done integer NOT NULL DEFAULT '0',
+       FOREIGN KEY (task_id) REFERENCES daily_task (id) ON DELETE CASCADE
+     );`
+
+	_, err = sqlite_db.Exec(sqlStmt)
+	fmt.Println("new sqlite table:", err)
+	db = sqlite_db
 
 	TaskCreateToday()
-}
-
-func ParseKeyword() {
-
-	var target string
-
-	//HanLP := hanlp.HanLPClient(hanlp.WithAuth(""),hanlp.WithLanguage("zh")) // auth不填则匿名，zh中文，mul多语种
-	rows, err := db.MyDb.Query("select task_msg from daily_task")
-	if err != nil {
-		return
-	}
-
-	defer rows.Close()
-
-	for rows.Next() {
-		var msg string
-		if err := rows.Scan(&msg); err != nil {
-			return
-		}
-
-		target = target + msg
-
-		//fmt.Println( HanLP.Parse(msg) )
-	}
 }
 
 func TaskCreateToday() {
@@ -61,7 +87,7 @@ func TaskCreateToday() {
 
 	todayDate := time.Now().Format("2006-01-02")
 
-	rows, err := db.MyDb.Query("select * from daily_task where task_date=?", todayDate)
+	rows, err := db.Query("select * from daily_task where task_date=?", todayDate)
 	fmt.Println(err)
 	if err != nil {
 		return
@@ -84,7 +110,7 @@ section 中午
 section 下午
 下午 : crit,done,pm,14:00,22:00`
 
-	if _, err := db.MyDb.Exec("insert into daily_task (task_msg,task_date)values(?,?)", default_msg, todayDate); err != nil {
+	if _, err := db.Exec("insert into daily_task (task_msg,task_date)values(?,?)", default_msg, todayDate); err != nil {
 		return
 	}
 
@@ -114,7 +140,7 @@ func TaskList(ctx interface{}, b []byte) (interface{}, error) {
 		}
 	}
 
-	rows, err := db.MyDb.Query(sql)
+	rows, err := db.Query(sql)
 	if err != nil {
 		return nil, err
 	}
@@ -134,14 +160,14 @@ func TaskSetDetail(ctx interface{}, b []byte) (interface{}, error) {
 
 	task_id := req["task_id"]
 
-	db.MyDb.Exec("delete from task_detail where task_id = ?", task_id)
+	db.Exec("delete from task_detail where task_id = ?", task_id)
 
 	array := req["task_msg"].([]interface{})
 
 	for i := 0; i < len(array); i++ {
 		obj := array[i].(map[string]interface{})
 
-		if _, err := db.MyDb.Exec("insert into task_detail (task_id, start_time, end_time, task, done)value(?,?,?,?,?)", task_id, obj["start_time"], obj["end_time"], obj["task"], obj["done"]); err != nil {
+		if _, err := db.Exec("insert into task_detail (task_id, start_time, end_time, task, done) values (?,?,?,?,?)", task_id, obj["start_time"], obj["end_time"], obj["task"], obj["done"]); err != nil {
 			return nil, err
 		}
 	}
@@ -162,7 +188,7 @@ func TaskSet(ctx interface{}, b []byte) (interface{}, error) {
 	glog.V(10).Info(ip)
 	sql := "update daily_task set task_msg =?, ip_addr=ifnull(?,ip_addr) where id=?"
 
-	if _, err := db.MyDb.Exec(sql, req["task_msg"], ip, req["task_id"]); err != nil {
+	if _, err := db.Exec(sql, req["task_msg"], ip, req["task_id"]); err != nil {
 		return nil, err
 	}
 

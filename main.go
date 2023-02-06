@@ -3,12 +3,11 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2022-11-30 11:06:52
+# Last modified: 2022-12-07 16:57:05
 ************************************************************************/
 
 package main
 
-//import "daka/weather"
 import (
 	"daka/cfg"
 	"daka/daily"
@@ -105,9 +104,11 @@ func main() {
 
 	r.HandleFunc("/daka/api/note/list", auth.Auth(note.List))
 	r.HandleFunc("/daka/api/note/update", auth.Auth(note.Update))
+
 	r.HandleFunc("/daka/api/daily/task/list", auth.Auth(daily.TaskList))
 	r.HandleFunc("/daka/api/daily/task/set", auth.Auth(daily.TaskSet))
 	r.HandleFunc("/daka/api/daily/task/detail/set", auth.Auth(daily.TaskSetDetail))
+
 	r.HandleFunc("/daka/api/query_action", auth.Auth(query_action_list))
 	r.HandleFunc("/daka/api/commit_action", auth.Auth(commit_action))
 	r.HandleFunc("/daka/api/knowledge/list", auth.Auth(knowledge.List))
