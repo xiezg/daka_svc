@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2023-02-03 10:22:59
+# Last modified: 2023-04-07 12:05:48
 ************************************************************************/
 package daily
 
@@ -117,29 +117,32 @@ section 下午
 	return
 }
 
+//id > 0 为日常任务
+//id < 0 为年度计划
 func TaskList(ctx interface{}, b []byte) (interface{}, error) {
 
-	sql := "select * from daily_task order by task_date desc limit 30"
+	sql := "select * from daily_task where id <0 union all select * from ( select * from daily_task where id > 0 order by task_date desc limit 30 )"
 
 	var req map[string]int64
 
 	if b != nil && json.Unmarshal(b, &req) == nil {
 
-		task_id, ok := req["task_id"]
+		task_id, ok := req["task_id"] //明确指定获取某个任务
 		if ok {
 			sql = fmt.Sprintf("select * from daily_task where id=%v", task_id)
 		} else {
-			start_id := req["start_id"]
-			wheresql := ""
+			start_id := req["start_id"] //获取一定范围内的任务
+			wheresql := "where id > 0 "
 
-			if start_id >= 0 {
-				wheresql = fmt.Sprintf("where id <= %v", start_id)
+			if start_id > 0 {
+				wheresql += fmt.Sprintf(" and id <= %v", start_id)
 			}
 
-			sql = fmt.Sprintf("select * from daily_task %s order by task_date desc limit 7", wheresql)
+			sql = fmt.Sprintf("select * from daily_task where id < 0 union all select * from ( select * from daily_task %s order by task_date desc limit 7 )", wheresql)
 		}
 	}
 
+	glog.Infof(sql)
 	rows, err := db.Query(sql)
 	if err != nil {
 		return nil, err
