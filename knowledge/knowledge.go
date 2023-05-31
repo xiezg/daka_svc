@@ -1,8 +1,7 @@
 package knowledge
 
 import (
-	"daka/cfg"
-	"database/sql"
+	"daka/db"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -12,14 +11,7 @@ import (
 	"github.com/xiezg/go-jsonify/jsonify"
 )
 
-var db *sql.DB
-
 func init() {
-	sqlite_db, err := sql.Open("sqlite3", cfg.SqliteDbPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-
 	sqlStmt := `
     create table if not exists post( 
 		post_id integer not null primary key AUTOINCREMENT,
@@ -31,9 +23,7 @@ func init() {
 		modify_count INTEGER
     ); `
 
-	db = sqlite_db
-
-	if _, err = db.Exec(sqlStmt); err != nil {
+	if _, err := db.MyDb.Exec(sqlStmt); err != nil {
 		log.Fatalf("sqlite create table post fails. err:[%v]", err)
 	}
 }
@@ -47,7 +37,7 @@ func DeletePost(ctx interface{}, b []byte) (interface{}, error) {
 
 	post_id := req["post_id"]
 
-	db.Exec("delete from post where post_id=?", post_id)
+	db.MyDb.Exec("delete from post where post_id=?", post_id)
 
 	return nil, nil
 }
@@ -64,7 +54,7 @@ func NewPost(ctx interface{}, b []byte) (interface{}, error) {
 
 	timestamp := time.Now().Unix()
 
-	rst, err := db.Exec("insert into post ( create_time, last_modify_time, category, title, innerHtml, modify_count ) values(?,?,?,?,?,0)", timestamp, timestamp, category, title, "")
+	rst, err := db.MyDb.Exec("insert into post ( create_time, last_modify_time, category, title, innerHtml, modify_count ) values(?,?,?,?,?,0)", timestamp, timestamp, category, title, "")
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +66,7 @@ func NewPost(ctx interface{}, b []byte) (interface{}, error) {
 
 func List(ctx interface{}, b []byte) (interface{}, error) {
 
-	rows, err := db.Query("select post_id, category, title from post order by modify_count desc")
+	rows, err := db.MyDb.Query("select post_id, category, title from post order by modify_count desc")
 	if err != nil {
 		return nil, err
 	}
@@ -99,13 +89,13 @@ func UpdatePost(ctx interface{}, b []byte) (interface{}, error) {
 	title := req["title"]
 
 	if newHtml != nil {
-		if _, err := db.Exec("update post set innerHtml=?, last_modify_time=?, modify_count=modify_count+1 where post_id=?", newHtml, time.Now().Unix(), post_id); err != nil {
+		if _, err := db.MyDb.Exec("update post set innerHtml=?, last_modify_time=?, modify_count=modify_count+1 where post_id=?", newHtml, time.Now().Unix(), post_id); err != nil {
 			return nil, err
 		}
 	}
 
 	if title != nil {
-		if _, err := db.Exec("update post set title=? where post_id=?", title, post_id); err != nil {
+		if _, err := db.MyDb.Exec("update post set title=? where post_id=?", title, post_id); err != nil {
 			return nil, err
 		}
 	}
@@ -123,7 +113,7 @@ func GetInnerHtml(ctx interface{}, b []byte) (interface{}, error) {
 
 	post_id := req["post_id"]
 
-	rows, err := db.Query("select * from post where post_id=?", post_id)
+	rows, err := db.MyDb.Query("select * from post where post_id=?", post_id)
 	if err != nil {
 		return nil, err
 	}

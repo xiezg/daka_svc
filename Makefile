@@ -1,16 +1,21 @@
-all:daka
+all:build
+
+#-s 标志告诉链接器去掉可执行文件中的符号表信息，从而减小文件大小；
+#-w 标志告诉链接器去掉 DWARF 调试信息，也可以减小文件大小。
+#因此，使用 -ldflags "-s -w" 的作用是去掉可执行文件中的调试信息和符号表信息，以减少文件大小，并加快执行速度
 
 .PHONY: daka
-
-daka: 
-	CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=x86_64-linux-musl-gcc CXX=x86_64-linux-musl-g++ go build -ldflags "-s -w" daka
-	upx daka
-
-push: daka
-	scp daka root@heapfree.com:/root/daka
+build: 
+	CGO_ENABLED=1 go build -ldflags "-s -w" daka
 
 .PHONY : clean
 clean:
 	rm -f ./daka
 
+.PHONY : install 
+install:
+	go install
 
+.PHONY: image 
+image:
+	docker build -t daka-server:v1.0 .

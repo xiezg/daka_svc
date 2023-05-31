@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 11:29:42
-# Last modified: 2022-11-30 11:36:48
+# Last modified: 2023-05-26 17:13:02
 ************************************************************************/
 
 package db
@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"time"
 
+	_ "github.com/mattn/go-sqlite3"
 	"github.com/xiezg/glog"
-	"github.com/xiezg/muggle/db"
 )
 
 var MyDb *sql.DB
@@ -32,20 +32,13 @@ func init() {
 
 func init() {
 
-	//db, err := db.InitMysql("rm-2zeg3thu1693r3609.mysql.rds.aliyuncs.com", 3306, "daka", "Daka@123")
-	//db, err := db.InitMysql("xiezhenguodeMacBook-Pro.local", 32068, "root", "iU8yFSvDP6FeuMJl", "daka" )
-	//db, err := db.InitMysql("127.0.0.1", 6000, "root", "", "daka")
-	//db, err := db.InitMysql("localhost", 3306, "daka", "zQ1V2TvIQ4NUTMzX", "daka")
-	//db, err := db.InitMysql("localhost", 3306, "root", "", "daka")
-	db, err := db.InitMysql(cfg.MySQLHost, cfg.MySQLPort, cfg.MySQLUserName, cfg.MySQLPassword, "daka")
-
+	sqlite_db, err := sql.Open("sqlite3", cfg.SqliteDbPath)
 	if err != nil {
-		glog.Fatalf("mysql open fails. err:%v", err)
+		glog.Fatalf("sqlite open fails. err:%v", err)
 	}
 
-	db.Exec("set explicit_defaults_for_timestamp=off") //针对MySQL timestamp column
 	glog.Info("database connect success")
-	MyDb = db
+	MyDb = sqlite_db
 }
 
 func QueryAccountInfo(name string, pwd string) (interface{}, error) {
@@ -57,7 +50,7 @@ func QueryAccountInfo(name string, pwd string) (interface{}, error) {
 	return nil, errors.New("error")
 }
 
-//LEFT JOIN 关键字会从左表 (Persons) 那里返回所有的行，即使在右表 (Orders) 中没有匹配的行
+// LEFT JOIN 关键字会从左表 (Persons) 那里返回所有的行，即使在右表 (Orders) 中没有匹配的行
 func QueryActionList(date time.Time) ([]interface{}, error) {
 
 	beginUnixTime := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location()).Unix()

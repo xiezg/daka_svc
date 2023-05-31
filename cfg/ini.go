@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2022-11-13 15:25:32
-# Last modified: 2022-11-30 11:35:07
+# Last modified: 2023-05-31 16:21:00
 ************************************************************************/
 package cfg
 
@@ -22,7 +22,7 @@ var UserInfoName, UserInfoPassword string
 
 func init() {
 
-	cfg, err := ini.Load("my.ini")
+	cfg, err := ini.Load("/data/my.ini")
 	if err != nil {
 		fmt.Printf("Fail to read file: %v", err)
 		os.Exit(1)
