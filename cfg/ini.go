@@ -1,10 +1,12 @@
-/*************************************************************************
+/*
+************************************************************************
 # File Name: cfg/ini.go
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2022-11-13 15:25:32
-# Last modified: 2023-07-19 14:53:49
-************************************************************************/
+# Last modified: 2023-07-19 15:47:31
+***********************************************************************
+*/
 package cfg
 
 import (
@@ -16,15 +18,16 @@ import (
 
 var SqliteDbPath string
 var HttpServerAddr string
-//var MySQLHost, MySQLUserName, MySQLPassword string
-//var MySQLPort int
+
+// var MySQLHost, MySQLUserName, MySQLPassword string
+// var MySQLPort int
 var UserInfoName, UserInfoPassword string
 
 func init() {
-    iniPath := os.Getenv("INI_PATH")
-    if iniPath == "" {
-        iniPath = "/data/my.ini"
-    }
+	iniPath := os.Getenv("INI_PATH")
+	if iniPath == "" {
+		iniPath = "/data/my.ini"
+	}
 
 	cfg, err := ini.Load(iniPath)
 	if err != nil {
