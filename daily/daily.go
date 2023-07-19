@@ -1,10 +1,12 @@
-/*************************************************************************
+/*
+************************************************************************
 # File Name: daily/daily.go
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2023-04-07 12:05:48
-************************************************************************/
+# Last modified: 2023-07-19 15:47:22
+***********************************************************************
+*/
 package daily
 
 //import "strings"
@@ -12,6 +14,7 @@ import (
 	"daka/cfg"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -117,29 +120,25 @@ section 下午
 	return
 }
 
-//id > 0 为日常任务
-//id < 0 为年度计划
 func TaskList(ctx interface{}, b []byte) (interface{}, error) {
 
-	sql := "select * from daily_task where id <0 union all select * from ( select * from daily_task where id > 0 order by task_date desc limit 30 )"
-
+	var sql string
 	var req map[string]int64
 
-	if b != nil && json.Unmarshal(b, &req) == nil {
+	if err := json.Unmarshal(b, &req); err != nil {
+		return nil, err
+	}
 
-		task_id, ok := req["task_id"] //明确指定获取某个任务
-		if ok {
-			sql = fmt.Sprintf("select * from daily_task where id=%v", task_id)
-		} else {
-			start_id := req["start_id"] //获取一定范围内的任务
-			wheresql := "where id > 0 "
+	start_id, ok := req["start_id"] //获取一定范围内的任务
+	if !ok {
+		return nil, errors.New("require set start_id")
+	}
 
-			if start_id > 0 {
-				wheresql += fmt.Sprintf(" and id <= %v", start_id)
-			}
-
-			sql = fmt.Sprintf("select * from daily_task where id < 0 union all select * from ( select * from daily_task %s order by task_date desc limit 7 )", wheresql)
-		}
+	//当指定-1时，则返回年度计划和最新的7天计划
+	if start_id == -1 {
+		sql = "select * from daily_task where id = -1 union all select * from ( select * from daily_task where id > 0 order by task_date desc limit 7 );"
+	} else {
+		sql = fmt.Sprintf("select * from daily_task where id > 0 and id <= %v order by task_date desc limit 7;", start_id)
 	}
 
 	glog.Infof(sql)
@@ -149,7 +148,6 @@ func TaskList(ctx interface{}, b []byte) (interface{}, error) {
 	}
 
 	defer rows.Close()
-
 	return jsonify.JsonifyMap(rows)
 }
 
