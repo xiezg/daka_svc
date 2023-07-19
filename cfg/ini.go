@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2022-11-13 15:25:32
-# Last modified: 2023-05-31 16:21:00
+# Last modified: 2023-07-19 14:53:49
 ************************************************************************/
 package cfg
 
@@ -16,13 +16,17 @@ import (
 
 var SqliteDbPath string
 var HttpServerAddr string
-var MySQLHost, MySQLUserName, MySQLPassword string
-var MySQLPort int
+//var MySQLHost, MySQLUserName, MySQLPassword string
+//var MySQLPort int
 var UserInfoName, UserInfoPassword string
 
 func init() {
+    iniPath := os.Getenv("INI_PATH")
+    if iniPath == "" {
+        iniPath = "/data/my.ini"
+    }
 
-	cfg, err := ini.Load("/data/my.ini")
+	cfg, err := ini.Load(iniPath)
 	if err != nil {
 		fmt.Printf("Fail to read file: %v", err)
 		os.Exit(1)
@@ -31,10 +35,10 @@ func init() {
 	SqliteDbPath = cfg.Section("sqlite").Key("db_path").MustString("./foo.db")
 	HttpServerAddr = cfg.Section("network").Key("addr").MustString("0.0.0.0:8081")
 
-	MySQLHost = cfg.Section("mysql").Key("host").String()
-	MySQLPort = cfg.Section("mysql").Key("port").MustInt(3306)
-	MySQLUserName = cfg.Section("mysql").Key("user").String()
-	MySQLPassword = cfg.Section("mysql").Key("password").String()
+	//MySQLHost = cfg.Section("mysql").Key("host").String()
+	//MySQLPort = cfg.Section("mysql").Key("port").MustInt(3306)
+	//MySQLUserName = cfg.Section("mysql").Key("user").String()
+	//MySQLPassword = cfg.Section("mysql").Key("password").String()
 
 	UserInfoName = cfg.Section("userInfo").Key("user").String()
 	UserInfoPassword = cfg.Section("userInfo").Key("password").String()
