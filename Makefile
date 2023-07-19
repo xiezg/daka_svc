@@ -17,5 +17,6 @@ install:
 	go install
 
 .PHONY: image 
-image:
-	docker build -t daka-server:v1.0 .
+image: 
+	docker build -t daka-server:v0.0.1-beta.1 .
+	docker save daka-server:v0.0.1-beta.1 -o daka-server.image
