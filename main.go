@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2023-07-19 15:49:35
+# Last modified: 2023-07-24 20:34:10
 ************************************************************************/
 
 package main
@@ -110,6 +110,7 @@ func main() {
 	r.HandleFunc("/daka/api/daily/task/list", auth.Auth(daily.TaskList))
 	r.HandleFunc("/daka/api/daily/task/set", auth.Auth(daily.TaskSet))
 	r.HandleFunc("/daka/api/daily/task/detail/set", auth.Auth(daily.TaskSetDetail))
+	r.HandleFunc("/daka/api/daily/task/stat", auth.Auth(daily.TaskStat))
 
 	r.HandleFunc("/daka/api/query_action", auth.Auth(query_action_list))
 	r.HandleFunc("/daka/api/commit_action", auth.Auth(commit_action))

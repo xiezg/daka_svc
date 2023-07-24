@@ -4,7 +4,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2023-07-19 15:47:22
+# Last modified: 2023-07-24 20:34:03
 ***********************************************************************
 */
 package daily
@@ -118,6 +118,48 @@ section 下午
 	}
 
 	return
+}
+
+func getCountFromDB(sql string) (int, error) {
+
+	count := 0
+	if err := db.QueryRow(sql).Scan(&count); err != nil {
+		return -1, err
+	}
+
+	return count, nil
+}
+
+// 任务统计
+func TaskStat(ctx interface{}, b []byte) (interface{}, error) {
+
+	//根据任务内容进行去重后的任务数量
+	taskUniqNum, err := getCountFromDB("select count( distinct  task ) as n from task_detail;")
+	if err != nil {
+		return nil, err
+	}
+
+	taskTop, err := TaskTopWithCount()
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{"taskUniqNum": taskUniqNum, "taskTop": taskTop}, nil
+}
+
+// 根据部分任务名字的数量统计的任务TOP
+func TaskTopWithCount() (interface{}, error) {
+
+	perfix_len := 7 //影响准确度
+	top_num := 10
+
+	rows, err := db.Query("select lower( substr(task,1,?) ) as task_prefix, count(*) as n from task_detail group by(task_prefix) having n > 5 order by n desc limit ?;", perfix_len, top_num)
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+	return jsonify.JsonifyMap(rows)
 }
 
 func TaskList(ctx interface{}, b []byte) (interface{}, error) {
