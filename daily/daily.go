@@ -4,7 +4,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2021-02-23 21:41:57
-# Last modified: 2023-07-24 20:34:03
+# Last modified: 2023-08-03 15:18:24
 ***********************************************************************
 */
 package daily
@@ -133,13 +133,22 @@ func getCountFromDB(sql string) (int, error) {
 // 任务统计
 func TaskStat(ctx interface{}, b []byte) (interface{}, error) {
 
+	var req map[string]interface{}
+
+	if b == nil || json.Unmarshal(b, &req) != nil {
+		return nil, fmt.Errorf("invalid request")
+	}
+
+	perfix_len := req["perfix_len"]
+	top_num := req["top_num"]
+
 	//根据任务内容进行去重后的任务数量
 	taskUniqNum, err := getCountFromDB("select count( distinct  task ) as n from task_detail;")
 	if err != nil {
 		return nil, err
 	}
 
-	taskTop, err := TaskTopWithCount()
+	taskTop, err := TaskTopWithCount(int(perfix_len.(float64)), int(top_num.(float64)))
 	if err != nil {
 		return nil, err
 	}
@@ -148,10 +157,7 @@ func TaskStat(ctx interface{}, b []byte) (interface{}, error) {
 }
 
 // 根据部分任务名字的数量统计的任务TOP
-func TaskTopWithCount() (interface{}, error) {
-
-	perfix_len := 7 //影响准确度
-	top_num := 10
+func TaskTopWithCount(perfix_len int, top_num int) (interface{}, error) {
 
 	rows, err := db.Query("select lower( substr(task,1,?) ) as task_prefix, count(*) as n from task_detail group by(task_prefix) having n > 5 order by n desc limit ?;", perfix_len, top_num)
 	if err != nil {
