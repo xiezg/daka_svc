@@ -3,7 +3,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2023-07-24 20:34:10
+# Last modified: 2023-09-14 11:05:50
 ************************************************************************/
 
 package main
@@ -17,7 +17,6 @@ import (
 	"daka/money"
 	"daka/note"
 	"encoding/json"
-	"flag"
 	"net/http"
 	"time"
 
@@ -91,8 +90,6 @@ func send_sms(actionName string, actionTime time.Time) error {
 
 func main() {
 
-	flag.Parse()
-
 	//weather.UpdateCityInfo()
 
 	r := mux.NewRouter()
@@ -119,6 +116,7 @@ func main() {
 	r.HandleFunc("/daka/api/knowledge/post/delete", auth.Auth(knowledge.DeletePost))
 	r.HandleFunc("/daka/api/knowledge/post/get", auth.Auth(knowledge.GetInnerHtml))
 	r.HandleFunc("/daka/api/knowledge/post/update", auth.Auth(knowledge.UpdatePost))
+	r.HandleFunc("/daka/api/knowledge/stat", auth.Auth(knowledge.PostStat))
 
 	r.HandleFunc("/money/api/daily/expense/add", auth.Auth(money.DailyExpenseAdd))
 	r.HandleFunc("/money/api/daily/expense/list", auth.Auth(money.DailyExpenseList))

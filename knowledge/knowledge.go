@@ -76,6 +76,18 @@ func List(ctx interface{}, b []byte) (interface{}, error) {
 	return jsonify.JsonifyMap(rows)
 }
 
+func PostStat(ctx interface{}, b []byte) (interface{}, error) {
+
+	rows, err := db.MyDb.Query("select title, category from post order by last_modify_time desc")
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	return jsonify.JsonifyMap(rows)
+}
+
 func UpdatePost(ctx interface{}, b []byte) (interface{}, error) {
 
 	var req map[string]interface{}

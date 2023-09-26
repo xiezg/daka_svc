@@ -4,7 +4,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2022-11-13 15:25:32
-# Last modified: 2023-07-19 15:47:31
+# Last modified: 2023-08-18 10:50:17
 ***********************************************************************
 */
 package cfg
@@ -26,7 +26,7 @@ var UserInfoName, UserInfoPassword string
 func init() {
 	iniPath := os.Getenv("INI_PATH")
 	if iniPath == "" {
-		iniPath = "/data/my.ini"
+		iniPath = "./my.ini"
 	}
 
 	cfg, err := ini.Load(iniPath)
