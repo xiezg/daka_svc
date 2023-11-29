@@ -4,7 +4,7 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2022-11-13 15:25:32
-# Last modified: 2023-08-18 10:50:17
+# Last modified: 2023-10-11 12:05:34
 ***********************************************************************
 */
 package cfg
@@ -22,6 +22,8 @@ var HttpServerAddr string
 // var MySQLHost, MySQLUserName, MySQLPassword string
 // var MySQLPort int
 var UserInfoName, UserInfoPassword string
+
+var IndexFilePath, DataFilePath string
 
 func init() {
 	iniPath := os.Getenv("INI_PATH")
@@ -45,4 +47,7 @@ func init() {
 
 	UserInfoName = cfg.Section("userInfo").Key("user").String()
 	UserInfoPassword = cfg.Section("userInfo").Key("password").String()
+
+	IndexFilePath = cfg.Section("filesystem").Key("index_file_path").String()
+	DataFilePath = cfg.Section("filesystem").Key("data_file_path").String()
 }

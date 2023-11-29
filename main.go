@@ -3,12 +3,13 @@
 # Author: xiezg
 # Mail: xzghyd2008@hotmail.com
 # Created Time: 2020-03-08 10:45:57
-# Last modified: 2023-09-14 11:05:50
+# Last modified: 2023-10-13 15:54:14
 ************************************************************************/
 
 package main
 
 import (
+	"daka/bigfile"
 	"daka/cfg"
 	"daka/daily"
 	"daka/db"
@@ -91,6 +92,11 @@ func send_sms(actionName string, actionTime time.Time) error {
 func main() {
 
 	//weather.UpdateCityInfo()
+
+	go func() {
+		fs := bigfile.NewBigFileServer()
+		fs.Start()
+	}()
 
 	r := mux.NewRouter()
 

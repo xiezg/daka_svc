@@ -1,0 +1,19 @@
+syntax = "proto3";
+option go_package = "./bigfile";
+import "google/protobuf/timestamp.proto";
+
+message smallFile{
+  string uuid= 1;        //文件UUID
+  string name = 2;      //文件的名字
+  int64 offset = 3;     //文件在bigfile中的偏移
+  int64 size = 4;       //文件的size
+  string md5 = 5;       //文件的MD5
+  bool del = 6;         //文件的状态
+  google.protobuf.Timestamp create_time = 7;    //文件创建时间
+  google.protobuf.Timestamp delete_time = 8;    //文件删除时间
+}
+
+message bigFile {
+  repeated smallFile list = 1;  //bigFile由许多小文件组成
+}
+
