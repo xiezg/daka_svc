@@ -1,8 +1,8 @@
-from golang:1.20 as builder
-ENV GOPROXY=https://goproxy.cn,direct
+from golang:1.22.1-bullseye as builder
+#ENV GOPROXY=https://goproxy.cn,direct
 WORKDIR /data
-RUN --mount=type=bind,source=./,target=/data,readwrite make && make install
+RUN --mount=type=cache,target=/go/pkg/mod/ --mount=type=bind,source=./,target=/data,readwrite make install
 
-from debian:11.7
+from debian:bullseye-slim
 COPY --from=builder /go/bin/daka /usr/local/bin/
 

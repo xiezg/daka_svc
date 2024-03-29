@@ -12,11 +12,11 @@ package daily
 //import "strings"
 import (
 	"daka/cfg"
-	"daka/mylog"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	mylog "log"
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -66,13 +66,13 @@ func TaskCreateToday() {
 	next_time = time.Date(next_time.Year(), next_time.Month(), next_time.Day(), 0, 0, 0, 0, next_time.Location())
 	next_time = next_time.AddDate(0, 0, 1)
 	time.AfterFunc(next_time.Sub(time.Now()), TaskCreateToday)
-	mylog.Info("start create task, next time:[%v]\n", next_time)
+	mylog.Printf("start create task, next time:[%v]\n", next_time)
 
 	todayDate := time.Now().Format("2006-01-02")
 
 	rows, err := db.Query("select * from daily_task where task_date=?", todayDate)
 	if err != nil {
-		mylog.Error("%v", err)
+		mylog.Printf("%v", err)
 		return
 	}
 
@@ -85,9 +85,9 @@ func TaskCreateToday() {
 dateformat HH:mm
 axisFormat %H:%M
 title ` + todayDate + `
-whole day : crit,done,whole,09:30,22:00
+whole day : crit,done,whole,07:30,22:00
 section 上午
-上午 : crit,done,am,10:00,12:00
+上午 : crit,done,am,09:00,12:00
 section 中午
 中午 : crit,done,rest,after am,120m
 section 下午
@@ -169,7 +169,7 @@ func TaskList(ctx interface{}, b []byte) (interface{}, error) {
 		sql = fmt.Sprintf("select * from daily_task where id > 0 and id <= %v order by task_date desc limit 7;", start_id)
 	}
 
-	mylog.Info(sql)
+	mylog.Println(sql)
 	rows, err := db.Query(sql)
 	if err != nil {
 		return nil, err
@@ -214,7 +214,7 @@ func TaskSet(ctx interface{}, b []byte) (interface{}, error) {
 
 	ip := ctx.(*auth.UserCtx).IP
 
-	mylog.V(10).Info(ip)
+	mylog.Println(ip)
 	sql := "update daily_task set task_msg =?, ip_addr=ifnull(?,ip_addr) where id=?"
 
 	if _, err := db.Exec(sql, req["task_msg"], ip, req["task_id"]); err != nil {
