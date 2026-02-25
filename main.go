@@ -63,8 +63,8 @@ func query_action_list(ctx interface{}, b []byte) (interface{}, error) {
 
 func send_sms(actionName string, actionTime time.Time) error {
 
-	SecretId := "AKIDMcdS3SAdOtHn49cb4KKBnDWbVAZjMbCe"
-	SecretKey := "MVO2RhiU5UeYCbsugEWZMtMgkYBcolTv"
+	SecretId := ""
+	SecretKey := ""
 	phoneNum := "+8618710166030"
 	templateId := "555667"
 	appId := "1400342302"
